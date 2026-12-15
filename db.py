@@ -159,6 +159,7 @@ def apply_refresh(conn, feed_id, info, episodes, *, update_feed=True, validators
                     result.audio_moved.append(old['id'])
 
         feed = conn.execute('SELECT * FROM feeds WHERE id = ?', (feed_id,)).fetchone()
+        # last_changed records the last full (non-304) fetch, not that anything differed.
         sets = {'last_fetched': now_utc(), 'last_changed': now_utc()}
         if update_feed:
             # A value missing from the feed keeps the stored one.

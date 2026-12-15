@@ -1,4 +1,5 @@
-"""Write ID3 tags (title, show, date, track, artwork, description) to MP3 files."""
+"""Write ID3 tags (title, show, author, date, track, genre, episode ID, feed URL,
+description, artwork) to MP3 files."""
 import hashlib
 import io
 import os
@@ -45,7 +46,10 @@ def html_to_text(markup):
 
 
 def id3_timestamp(published):
-    """ISO-8601 -> ID3v2.4 timestamp (yyyy-MM-ddTHH:mm:ss), or the year if that's all there is."""
+    """ISO-8601 -> ID3v2.4 timestamp (yyyy-MM-ddTHH:mm:ss), or just the date if there is no time.
+
+    Returns None unless the value starts with a full yyyy-MM-dd date.
+    """
     if not published:
         return None
     m = re.match(r'(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}:\d{2}))?', published)
@@ -121,8 +125,8 @@ def write_tags(path, episode):
     """Replace all tags in the MP3 at path with ones built from the episode.
 
     Artwork is the episode image, falling back to the show image. Returns a
-    list of warnings (e.g. artwork that could not be fetched); raises on
-    failures to write the file.
+    list of warnings (e.g. artwork that could not be fetched, or a file that is
+    not an MP3 and so is left untagged); raises on failures to write the file.
 
     A .part file is tagged in place (it is a temporary file already). A finished
     file is tagged on a .tagging copy that then replaces it, so an interruption

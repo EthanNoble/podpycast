@@ -181,7 +181,8 @@ def download_episode(conn, episode):
 
     # Order matters for interruptions: download and tag under a .part name, give the
     # file its final name only when it is complete, and record it last. A stop at any
-    # point leaves either a .part file (deleted) or a finished file adopted next run.
+    # point leaves either a .part file (deleted below, or by remove_unfinished() on the
+    # next run if the process was killed) or a finished file adopted next run.
     path = target_path(episode, ext)
     part = path.with_name(path.name + '.part')
     try:
@@ -299,23 +300,26 @@ def main(argv=None):
     parser.add_argument('--db', type=Path, default=DB_PATH, help='database file')
     sub = parser.add_subparsers(dest='command', required=True)
 
-    p = sub.add_parser('refresh', help='fetch the feed if it changed and store new episodes')
-    p.add_argument('--url', default=FEED_URL)
+    p = sub.add_parser('refresh', help='fetch the feed if it changed, store new and updated episodes, '
+                       'and re-tag affected downloads')
+    p.add_argument('--url', default=FEED_URL,
+                   help='feed to refresh (default: %(default)s)')
     p.add_argument('--force', action='store_true',
                    help='fetch the feed even if the server says it is unchanged')
     p.add_argument('--since-latest', action='store_true',
-                   help='only add or update episodes released after the newest download')
+                   help='only add or update episodes released after the newest download; '
+                        'show details are left unchanged')
 
-    p = sub.add_parser('download', help='download episodes not yet downloaded, newest first')
-    p.add_argument('--limit', type=int, help='download at most N episodes')
+    p = sub.add_parser('download', help='download episodes not yet downloaded (all feeds), newest first')
+    p.add_argument('--limit', type=int, metavar='N', help='download at most N episodes')
 
-    sub.add_parser('retag', help='rewrite tags on all downloaded files')
+    sub.add_parser('retag', help='rewrite tags on all downloaded files (all feeds)')
 
-    p = sub.add_parser('status', help='show episode counts')
+    p = sub.add_parser('status', help='show episode counts per feed, optionally checking files')
     p.add_argument('--verify', action='store_true',
                    help='check that downloaded files still exist')
     p.add_argument('--reset-missing', action='store_true',
-                   help='mark episodes with missing files for download again')
+                   help='mark episodes with missing files for download again (implies --verify)')
 
     args = parser.parse_args(argv)
     conn = db.connect(args.db)

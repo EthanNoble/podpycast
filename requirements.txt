@@ -1,0 +1,4 @@
+feedparser==6.0.14
+mutagen==1.48.1
+pillow==13.0.0
+requests==2.34.2
