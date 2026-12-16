@@ -1,9 +1,10 @@
 import argparse
 import mimetypes
+import os
 import re
 import signal
 import sys
-from datetime import timezone
+from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import urlparse, unquote
@@ -204,14 +205,33 @@ def download_episode(conn, episode):
     return True
 
 
-def tag_episode(conn, episode_id, path=None):
-    """Write tags; a tagging problem is reported but never fails the download."""
-    episode = db.episode_with_feed(conn, episode_id)
+def set_release_time(path, published):
+    """Give the file its episode's release time as its modification time.
+
+    Some players date local files by this rather than by their tags. Does nothing
+    if the release date could not be parsed.
+    """
     try:
-        warnings = tags.write_tags(path or episode['file_path'], episode)
+        ts = datetime.fromisoformat(published).timestamp()
+    except (TypeError, ValueError):
+        return
+    os.utime(path, (ts, ts))
+
+
+def tag_episode(conn, episode_id, path=None):
+    """Write tags and set the file's date; a problem is reported but never fails the download."""
+    episode = db.episode_with_feed(conn, episode_id)
+    path = path or episode['file_path']
+    try:
+        warnings = tags.write_tags(path, episode)
     except Exception as err:  # mutagen raises several unrelated types
         print(f'  Tagging failed: {err}')
         return False
+    finally:
+        try:
+            set_release_time(path, episode['published'])
+        except OSError as err:
+            print(f'  Setting file date failed: {err}')
     for w in warnings:
         print(f'  Tagging warning: {w}')
     return True
